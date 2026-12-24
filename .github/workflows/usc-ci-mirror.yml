@@ -1,0 +1,42 @@
+name: USC CI Verify
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-usc-main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout canonical USC main (read-only)
+        uses: actions/checkout@v4
+        with:
+          repository: uscolective-byte/Trinity-antigravity
+          ref: main
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Docs and domain ownership checks
+        run: |
+          npm run docs:check
+          node scripts/check-trinity-domain-ownership.mjs
+
+      - name: Install packages/contracts dependencies
+        working-directory: packages/contracts
+        run: npm ci --ignore-scripts
+
+      - name: Install Trinity dependencies
+        working-directory: Trinity
+        run: npm ci
+
+      - name: Dry-run Worker build
+        working-directory: Trinity
+        run: npm run build
